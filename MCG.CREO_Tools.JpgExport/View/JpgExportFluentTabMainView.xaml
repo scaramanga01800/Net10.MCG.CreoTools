@@ -96,6 +96,20 @@
                 </Fluent:ComboBox.ToolTip>
             </Fluent:ComboBox>
         </StackPanel>
+        <StackPanel Orientation="Horizontal">
+            <Image Height="20" Source="{StaticResource DPI}"/>
+            <Fluent:ComboBox ItemsSource="{Binding CurrentJpgExportDataContext.ListImageFormat}"
+                             Width="180"
+                             IsEditable="False"
+                             SelectedItem="{Binding CurrentJpgExportDataContext.SelectedImageFormat, Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}">
+                <Fluent:ComboBox.ToolTip>
+                    <Fluent:ScreenTip Title="{DynamicResource JPG_LabelImageFormat}" 
+                                      Width ="250"
+                                      Image="{StaticResource DPI}"
+                                      Text="{DynamicResource JPG_TextImageFormat}"/>
+                </Fluent:ComboBox.ToolTip>
+            </Fluent:ComboBox>
+        </StackPanel>
 
     </Fluent:RibbonGroupBox>
 

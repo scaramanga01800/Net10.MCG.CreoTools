@@ -52,6 +52,21 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
         public ObservableCollection<JpgExportComboBoxValue> ListDisplayStyle { get; set; } = new ObservableCollection<JpgExportComboBoxValue>();
         public ObservableCollection<JpgExportComboBoxValue> ListView3D { get; set; } = new ObservableCollection<JpgExportComboBoxValue>();
         public ObservableCollection<JpgExportComboBoxValue> ListResolution { get; set; } = new ObservableCollection<JpgExportComboBoxValue>();
+        public ObservableCollection<JpgExportComboBoxValue> ListImageFormat { get; set; } = new ObservableCollection<JpgExportComboBoxValue>();
+
+        private JpgExportComboBoxValue _SelectedImageFormat;
+        public JpgExportComboBoxValue SelectedImageFormat
+        {
+            get { return this._SelectedImageFormat; }
+            set
+            {
+                if (this._SelectedImageFormat != value)
+                {
+                    this._SelectedImageFormat = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
 
         private JpgExportComboBoxValue _SelectedView3D;
         public JpgExportComboBoxValue SelectedView3D

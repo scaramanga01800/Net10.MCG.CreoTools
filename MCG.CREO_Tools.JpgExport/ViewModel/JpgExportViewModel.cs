@@ -5,6 +5,7 @@ using MCG.CommonLib.CreoInteractionTools.Models;
 using MCG.CommonLib.CreoInteractionTools.Services.Interfaces;
 using MCG.CommonLib.Services.Interfaces;
 using MCG.CommonLib.Services.Statics;
+using MCG.CREO_Tools.JpgExport.Configuration;
 using MCG.CREO_Tools.JpgExport.Exceptions;
 using MCG.CREO_Tools.JpgExport.View;
 using pfcls;
@@ -101,6 +102,20 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             }
         }
 
+        /// <summary>
+        /// Retourne le message de statut localisé en remplaçant "JPG" par le format d'image sélectionné (TIFF, BMP...).
+        /// </summary>
+        private string GetFormatStatus(string resourceKey)
+        {
+            string message = McgWpfTools.GetStringResource(resourceKey) ?? string.Empty;
+            string formatShown = CurrentJpgExportDataContext?.SelectedImageFormat?.ValueShown;
+
+            if (string.IsNullOrWhiteSpace(formatShown))
+                return message;
+
+            return message.Replace("JPG", formatShown);
+        }
+
         private void RunBusy(Action action)
         {
             Thread thread = new Thread(() =>
@@ -138,6 +153,11 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                 CurrentJpgExportDataContext.ListResolution.Add(new JpgExportComboBoxValue { Value = "dpi500", ValueShown = McgWpfTools.GetStringResource("JPG_ValResolution5") });
                 CurrentJpgExportDataContext.ListResolution.Add(new JpgExportComboBoxValue { Value = "dpi600", ValueShown = McgWpfTools.GetStringResource("JPG_ValResolution6") });
                 CurrentJpgExportDataContext.SelectedResolution = CurrentJpgExportDataContext.ListResolution.ElementAt(0);
+
+                CurrentJpgExportDataContext.ListImageFormat.Add(new JpgExportComboBoxValue { Value = JpgExportConstants.FormatJpg, ValueShown = McgWpfTools.GetStringResource("JPG_ValFormatJpg") });
+                CurrentJpgExportDataContext.ListImageFormat.Add(new JpgExportComboBoxValue { Value = JpgExportConstants.FormatTiff, ValueShown = McgWpfTools.GetStringResource("JPG_ValFormatTiff") });
+                CurrentJpgExportDataContext.ListImageFormat.Add(new JpgExportComboBoxValue { Value = JpgExportConstants.FormatBmp, ValueShown = McgWpfTools.GetStringResource("JPG_ValFormatBmp") });
+                CurrentJpgExportDataContext.SelectedImageFormat = CurrentJpgExportDataContext.ListImageFormat.ElementAt(0);
             }
             catch (Exception ex)
             {
@@ -319,7 +339,7 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             try
             {
                 string msgReturn;
-                string bulkItemMessage = McgWpfTools.GetStringResource("JPG_StatusBulkItemComment");
+                string bulkItemMessage = GetFormatStatus("JPG_StatusBulkItemComment");
 
                 foreach (JpgExportItem CurrentItem in CurrentJpgExportDataContext.ListItems)
                 {
@@ -327,26 +347,26 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                     {
                         MainDispatcher.Invoke(new Action(() => UpdateStatusBar(TotalJpgToCreate)));
 
-                        CurrentItem.Status = McgWpfTools.GetStringResource("JPG_Status01");
+                        CurrentItem.Status = GetFormatStatus("JPG_Status01");
                         CurrentItem.Comment = "";
                         msgReturn = ExportOneJpg(CurrentItem.CurrentEpmDocument);
                         CurrentItem.Comment = msgReturn;
 
-                        if (msgReturn == McgWpfTools.GetStringResource("JPG_Status02"))
+                        if (msgReturn == GetFormatStatus("JPG_Status02"))
                         {
-                            CurrentItem.Status = McgWpfTools.GetStringResource("JPG_Status02");
+                            CurrentItem.Status = GetFormatStatus("JPG_Status02");
                             CurrentItem.JpgCreated = true;
                         }
                         else if (msgReturn == bulkItemMessage)
                         {
                             // Modèle sans géométrie exploitable (bulk item) : le modèle n'a jamais
                             // été ouvert en fenêtre Creo, statut dédié sans être considéré comme une erreur.
-                            CurrentItem.Status = McgWpfTools.GetStringResource("JPG_StatusBulkItem");
+                            CurrentItem.Status = GetFormatStatus("JPG_StatusBulkItem");
                             CurrentItem.JpgCreated = false;
                         }
                         else
                         {
-                            CurrentItem.Status = McgWpfTools.GetStringResource("JPG_Status03");
+                            CurrentItem.Status = GetFormatStatus("JPG_Status03");
                             CurrentItem.JpgCreated = false;
                         }
                         TotalJpgToCreate--;
@@ -379,21 +399,22 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             try
             {
                 if (!_creoSessionProvider.CheckConnection())
-                    return McgWpfTools.GetStringResource("JPG_Status10");
+                    return GetFormatStatus("JPG_Status10");
 
-                string ReturnMessage = McgWpfTools.GetStringResource("JPG_Status02");
+                string ReturnMessage = GetFormatStatus("JPG_Status02");
                 string TempCompleteJPGFileName;
                 string TempJPGFileName;
+                string imageFormat = CurrentJpgExportDataContext.SelectedImageFormat?.Value ?? JpgExportConstants.FormatJpg;
 
                 if (CurrentEpmDoc.PartNumber.LastIndexOf('.') < 1)
                 {
-                    TempJPGFileName = $"{CurrentEpmDoc.PartNumber}.jpg";
-                    TempCompleteJPGFileName = $"{CurrentJpgExportDataContext.CurrentFolder}\\{CurrentEpmDoc.PartNumber}.jpg";
+                    TempJPGFileName = $"{CurrentEpmDoc.PartNumber}.{imageFormat}";
+                    TempCompleteJPGFileName = $"{CurrentJpgExportDataContext.CurrentFolder}\\{CurrentEpmDoc.PartNumber}.{imageFormat}";
                 }
                 else
                 {
-                    TempJPGFileName = $"{CurrentEpmDoc.PartNumber.Split('.')[0]}.jpg";
-                    TempCompleteJPGFileName = $"{CurrentJpgExportDataContext.CurrentFolder}\\{CurrentEpmDoc.PartNumber.Split('.')[0]}.jpg";
+                    TempJPGFileName = $"{CurrentEpmDoc.PartNumber.Split('.')[0]}.{imageFormat}";
+                    TempCompleteJPGFileName = $"{CurrentJpgExportDataContext.CurrentFolder}\\{CurrentEpmDoc.PartNumber.Split('.')[0]}.{imageFormat}";
                 }
 
                 if (File.Exists(TempCompleteJPGFileName))
@@ -416,14 +437,14 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                 IpfcModel? probeModel = CurrentEpmDoc.MapkeyRetrieveModelFromStdDirBulkItemSafe(_creoSessionProvider, _creoModelService, _creoMacroService);
                 if (probeModel is null)
                 {
-                    return McgWpfTools.GetStringResource("JPG_StatusBulkItemComment");
+                    return GetFormatStatus("JPG_StatusBulkItemComment");
                 }
                 bool isBulkItem = _creoFeatureService.IsBulkItem(probeModel);
                 if (isBulkItem)
                 {
                     probeModel.Erase();
                     _creoSessionProvider.Session.EraseUndisplayedModels();
-                    return McgWpfTools.GetStringResource("JPG_StatusBulkItemComment");
+                    return GetFormatStatus("JPG_StatusBulkItemComment");
                 }
 
                 var currentBackupModel = _creoModelService.OpenBackupReloadAndPurgeTempDetailed(probeModel, CurrentEpmDoc.FileName);
@@ -464,8 +485,20 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
 
 
                 Thread.Sleep(1000);
-                // Create the jpg
-                _creoMacroService.CreateJpg(CurrentJpgExportDataContext.CurrentFolder, TempJPGFileName, CurrentJpgExportDataContext.SelectedResolution.Value);
+                // Create the image in the selected format
+                string selectedDpi = CurrentJpgExportDataContext.SelectedResolution.Value;
+                switch (imageFormat)
+                {
+                    case JpgExportConstants.FormatTiff:
+                        _creoMacroService.CreateTiff(CurrentJpgExportDataContext.CurrentFolder, TempJPGFileName, selectedDpi, JpgExportConstants.RasterImageWidthInch, JpgExportConstants.RasterImageHeightInch);
+                        break;
+                    case JpgExportConstants.FormatBmp:
+                        _creoMacroService.CreateBmp(CurrentJpgExportDataContext.CurrentFolder, TempJPGFileName, selectedDpi, JpgExportConstants.RasterImageWidthInch, JpgExportConstants.RasterImageHeightInch);
+                        break;
+                    default:
+                        _creoMacroService.CreateJpg(CurrentJpgExportDataContext.CurrentFolder, TempJPGFileName, selectedDpi);
+                        break;
+                }
 
                 // Wait for complete creation
                 int TotalWait = 0;
@@ -476,7 +509,7 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                 }
 
                 if (TotalWait > 10)
-                    ReturnMessage = McgWpfTools.GetStringResource("JPG_Status06");
+                    ReturnMessage = GetFormatStatus("JPG_Status06");
 
                 _creoSessionProvider.Session.EraseUndisplayedModels();
                 //ThreeDmodel.Erase();
@@ -495,12 +528,12 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             }
             catch (CREORetrieveModelException)
             {
-                return McgWpfTools.GetStringResource("JPG_Status08");
+                return GetFormatStatus("JPG_Status08");
             }
             catch (Exception ex)
             {
 
-                return McgWpfTools.GetStringResource("JPG_Status10");
+                return GetFormatStatus("JPG_Status10");
             }
         }
 
@@ -509,9 +542,9 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             try
             {
                 if (!_creoSessionProvider.CheckConnection())
-                    return McgWpfTools.GetStringResource("JPG_Status10");
+                    return GetFormatStatus("JPG_Status10");
 
-                string ReturnMessage = McgWpfTools.GetStringResource("JPG_Status02");
+                string ReturnMessage = GetFormatStatus("JPG_Status02");
                 string TempCompleteJPGFileName;
                 string TempJPGFileName;
 
@@ -594,7 +627,7 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                 }
 
                 if (TotalWait > 10)
-                    ReturnMessage = McgWpfTools.GetStringResource("JPG_Status06");
+                    ReturnMessage = GetFormatStatus("JPG_Status06");
 
                 // erase from session 3D model
                 CurrentWindow = _creoModelService.GetCadDocWindow(ThreeDmodel);
@@ -617,12 +650,12 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
             }
             catch (CREORetrieveModelException)
             {
-                return McgWpfTools.GetStringResource("JPG_Status08");
+                return GetFormatStatus("JPG_Status08");
             }
             catch (Exception ex)
             {
 
-                return McgWpfTools.GetStringResource("JPG_Status10");
+                return GetFormatStatus("JPG_Status10");
             }
         }
         #endregion
@@ -668,7 +701,7 @@ namespace MCG.CREO_Tools.JpgExport.ViewModel
                 CurrentJpgExportDataContext.ListItems.Add(new JpgExportItem()
                 {
                     Number = TrimmedNumber,
-                    Status = McgWpfTools.GetStringResource("JPG_Status09"),
+                    Status = GetFormatStatus("JPG_Status09"),
                     Comment = "",
                     JpgCreated = false,
                     CurrentEpmDocument = new EPMDocument(TrimmedNumber, TrimmedNumber, TrimmedNumber)
